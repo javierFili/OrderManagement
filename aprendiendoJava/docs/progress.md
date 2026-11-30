@@ -34,7 +34,7 @@ media —`instanceof` y ranking por valor vuelven con Streams/`groupingBy`—; T
 | 3. `enum OrderStatus` | `OrderStatus`, `EnumLab` | 🔁 7,5/10 (2026-11-24) |
 | 4. `switch` + `var` | `SwitchLab` | 🔁 6,5/10 (2026-11-25) |
 | 5. `Optional` en `Catalog` | `Catalog`, `OptionalLab`, `CatalogMain` | 🔁 v1 6/10 (2026-11-26): métodos `Optional` ✅; ❌ datos sin tilde → filas e/f invertidas (P5.2 contradice su salida); ❌ `CatalogMain` paso 7 ternario invertido (imprime `vacio`), paso 8 sin `isPresent`; 🟠 cree que `get()` siempre falla sin `isPresent`; `getCheapest` sigue por `id` (deuda L04 T6) |
-| 6. `Order` con estado + `OrderSummary` | — | pendiente |
+| 6. `Order` con estado + `OrderSummary` | `Order`, `OrderSummary`, `OrderStatusLab` | pendiente · **reescrita v2 (2026-11-30)** a pedido del alumno: partes A–G, tabla "de dónde sale cada dato", ejemplo `Ticket`, tabla de errores. Había empezado `OrderSummary(Record record, String urlFoto)`: tomó "foto" literal → aclarado en la tarea |
 
 **Atraso:** hoy (2026-10-27) es la semana 5 del roadmap; vamos 1 semana atrasados (la lección 04 era del 19 oct).
 

@@ -1342,7 +1342,7 @@ devuelve vs lo que hace, `BigDecimal` con escala, `equals` vs comparación).
    `espero`/`real` del paso anterior: agrega el paso nuevo debajo. La diferencia entre "antes" y "después" es
    justo lo que se quiere ver.
 
-**Tiempo total aproximado:** 3 h 50 min.
+**Tiempo total aproximado:** 4 h.
 
 | Tarea | Tema | Lee antes | Archivo(s) | Tiempo |
 |-------|------|-----------|------------|--------|
@@ -1351,7 +1351,7 @@ devuelve vs lo que hace, `BigDecimal` con escala, `equals` vs comparación).
 | 3 | `enum OrderStatus` con reglas de transición | Sección 4 | `Models/OrderStatus`, `EnumLab` | 40 min |
 | 4 | `switch` viejo vs moderno, `yield`, exhaustividad + `var` | Secciones 5 y 7 | `SwitchLab` | 30 min |
 | 5 | `Optional` en el `Catalog` | Sección 6 | `Models/Catalog`, `OptionalLab` | 40 min |
-| 6 | **Entregable:** `Order` con estado, `findItem` y resumen `record` | todo | `Order`, `OrderSummary`, `OrderStatusLab` | 50 min |
+| 6 | **Entregable:** `Order` con estado, `findItem` y resumen `record` | todo | `Order`, `OrderSummary`, `OrderStatusLab` | 60 min |
 
 Todos los laboratorios van en `src/practical/modern/` (paquete `practical.modern`). Las clases del dominio van en
 `src/Models/` (paquete `Models`).
@@ -2334,60 +2334,270 @@ arriesgarte.
 
 ---
 
-### Tarea 6 — Entregable: `Order` con estado, `findItem` y resumen `record` (avanzado · 50 min)
+### Tarea 6 — Entregable: `Order` con estado, `findItem` y resumen `record` (avanzado · 60 min) · v2
 
-**🎯 Qué vas a hacer, en una frase:** que tu `Order` real use **todo** lo de la lección: un estado `enum` con
-reglas, una búsqueda con `Optional` y un resumen `record` para "mostrar en pantalla".
+> **v2 (2026-11-30):** reescrita en partes pequeñas (A a G), con una tabla "de dónde sale cada dato", un ejemplo
+> completo con **otros datos** (un `Ticket`) y una sección "si te sale este error". Los datos y las preguntas son
+> los mismos de la v1.
 
-**Antes:** relee la sección 4.4, la 6.3 y la 3.7. Necesitas el `OrderStatus` de la Tarea 3.
+**🎯 Qué vas a hacer, en una frase:** agregarle a tu `Order` tres cosas que ya practicaste sueltas en esta lección:
+un **estado** (`enum` de la Tarea 3), una **búsqueda** que devuelve `Optional` (Tarea 5) y un **resumen** `record`
+(Tarea 1).
 
-**📁 Archivos:**
+No hay nada nuevo de teoría: es **juntar** las piezas. Si algo te bloquea, casi siempre es de una sección que ya
+leíste; abajo te digo cuál.
 
-| Archivo | Qué es | ¿Tiene `main`? |
-|---------|--------|----------------|
-| `src/Models/Order.java` | **modificas** tu clase | ❌ no |
-| `src/Models/OrderSummary.java` | **record** nuevo (el "DTO") | ❌ no |
-| `src/practical/modern/OrderStatusLab.java` | el laboratorio | ✅ sí |
+**⏱️ Tiempo:** Partes A–F (modificar `Order`) 30 min · Parte G (laboratorio) 30 min.
 
-**🧠 La idea antes de empezar.** Un pedido es una **entidad** (tiene id y cambia: se paga, se envía…), así que
-sigue siendo una **clase**. Pero:
-- su **estado** es una lista cerrada con reglas → el `enum OrderStatus`;
-- cuando una pantalla quiere "ver" el pedido, no le das el `Order` entero (podría modificarlo): le das una
-  **foto** de solo lectura → un `record OrderSummary`.
+**📖 Antes (10 min), relee solo esto:**
+
+| Sección | Qué buscar ahí |
+|---------|----------------|
+| 3.1 | cómo se escribe un `record` y cómo se ve su `toString` |
+| 3.7 | por qué un pedido es **clase** y un resumen es **record** |
+| 4.4 | cómo `canTransitionTo` decide si un cambio de estado está permitido |
+| 6.2 | `Optional.ofNullable` (cuando algo puede venir `null`) |
+
+---
+
+#### ⚠️ Antes de empezar: borra lo que tienes en `OrderSummary.java`
+
+Hoy tu archivo tiene `record OrderSummary(Record record, String urlFoto)`. Eso **no** es lo que se pide. Cuando la
+lección dice **"foto"** es una comparación, no una imagen: significa *"una copia de los datos del pedido tal como
+estaban en ese momento"*. No hay URL, ni archivo, ni campo de tipo `Record`. Los campos son **los datos del
+pedido** (id, cliente, total…). En la Parte A te digo exactamente cuáles.
+
+---
+
+#### 🧠 La idea (lee despacio, 3 min)
+
+Un **pedido** (`Order`) **cambia**: se le agregan productos, se paga, se envía. Por eso sigue siendo una **clase**
+(sección 3.7: es una *entidad*).
+
+Le agregas dos cosas:
+
+1. **Un estado** (`OrderStatus`). El pedido empieza en `PENDING`. Para cambiarlo, el pedido le **pregunta al
+   enum** si se puede (`canTransitionTo`). Si no se puede → lanza una excepción y **el estado no cambia**.
+2. **Un resumen** (`OrderSummary`). Cuando "alguien de afuera" (una pantalla, una API) quiere **ver** el pedido, no
+   le das el `Order` (podría llamar a `addItem` o `changeStatus`). Le das un `record` con **solo los datos**, que no se
+   puede modificar.
+
+> **Puente desde Laravel:** es como devolver un `OrderResource` (o un array con los campos) en vez del modelo
+> Eloquent. En Java a eso se le llama **DTO** (*Data Transfer Object*: objeto para **transportar** datos). En Spring
+> Boot lo vas a hacer en cada endpoint.
 
 ```
-Order (clase, cambia)                        OrderSummary (record, foto que no cambia)
- ├─ id                          summary()     ├─ orderId
- ├─ customer          ─────────────────────▶  ├─ customerName
- ├─ items (Map)                               ├─ itemCount, totalUnits
- └─ status: OrderStatus                       ├─ total
-                                              └─ status
+Order (clase, cambia)                         OrderSummary (record, no cambia)
+ ├─ id                                         ├─ orderId       ← id
+ ├─ customer                  summary()        ├─ customerName  ← customer.getName()
+ ├─ orderItems (Map)        ─────────────▶     ├─ itemCount     ← getItemCount()
+ │                                             ├─ totalUnits    ← getTotalUnits()
+ │                                             ├─ total         ← getTotalPrice()
+ └─ status: OrderStatus                        └─ status        ← status
 ```
 
-**Requisitos:**
+Fíjate: **todos los datos del resumen ya los sabe calcular tu `Order`** (`getItemCount`, `getTotalUnits`,
+`getTotalPrice` ya existen). `summary()` solo los **junta** en un record.
 
-| Miembro de `Order` | Qué hace |
-|--------------------|----------|
-| campo `private OrderStatus status` | empieza en `OrderStatus.PENDING` (en el constructor o al declararlo) |
-| `OrderStatus getStatus()` | devuelve el estado |
-| `void changeStatus(OrderStatus next)` | si `status.canTransitionTo(next)` es `false` → `throw new IllegalStateException("No se puede pasar de " + status + " a " + next);` Si es `true`, cambia el estado |
-| `addItem(...)` (el que ya tienes) | **antes de agregar**: si el estado **no** es `PENDING` → `throw new IllegalStateException("No se pueden agregar productos a un pedido en estado " + status);` |
-| `Optional<OrderItem> findItem(Product product)` | el item de ese producto, o vacío. Pista: `orderItems.get(product)` devuelve `null` si no está (sección 6.2, `ofNullable`) |
-| `OrderSummary summary()` | crea y devuelve un `OrderSummary` con los datos actuales |
+---
+
+#### 👀 Ejemplo completo con OTROS datos: un `Ticket` de soporte (no lo copies, léelo)
+
+Un ticket empieza `OPEN`, pasa a `IN_PROGRESS` y termina `CLOSED`. Reglas: `OPEN → IN_PROGRESS`,
+`IN_PROGRESS → CLOSED`, y desde `CLOSED` nada.
 
 ```java
-// src/Models/OrderSummary.java
-public record OrderSummary(BigInteger orderId, String customerName, int itemCount,
-                           int totalUnits, BigDecimal total, OrderStatus status) {}
+record TicketSummary(int ticketId, String title, TicketStatus status) {}   // el resumen
+
+// dentro de la clase Ticket:
+private TicketStatus status = TicketStatus.OPEN;                          // empieza en OPEN
+
+TicketSummary summary() {
+    return new TicketSummary(id, title, status);    // mismos datos, mismo ORDEN que el record
+}
 ```
-> `IllegalStateException` es como la `IllegalArgumentException` que ya usas, pero significa *"el objeto está en
-> un estado en el que no se puede hacer eso"*. En la lección 06 la vas a entender a fondo.
 
-> Si tu `addItem` todavía tiene el `try/catch` que devuelve `false` (de la lección 03), **no lo toques ahora**:
-> agrega la comprobación del estado **antes** del `try`. En la lección 06 vas a ver por qué ese `try/catch` es un
-> problema.
+Y en el laboratorio, con un método `intentar` igual al que vas a escribir:
 
-**Datos para `OrderStatusLab`** (productos de la Tarea 3 de la lección 04):
+```java
+Ticket t = new Ticket(7, "Impresora rota");
+System.out.println(t.summary());
+intentar(t, TicketStatus.CLOSED);
+intentar(t, TicketStatus.IN_PROGRESS);
+intentar(t, TicketStatus.OPEN);
+intentar(t, TicketStatus.CLOSED);
+System.out.println(t.summary());
+```
+
+Salida real (ejecutado en Java 21):
+```
+TicketSummary[ticketId=7, title=Impresora rota, status=OPEN]
+rechazado: No se puede pasar de OPEN a CLOSED
+ok → IN_PROGRESS
+rechazado: No se puede pasar de IN_PROGRESS a OPEN
+ok → CLOSED
+TicketSummary[ticketId=7, title=Impresora rota, status=CLOSED]
+```
+
+Así se llena la tabla "estado antes" con este ejemplo (la vas a hacer igual en el paso 3):
+
+| # | Línea | Estado antes | ¿Permitido? | Sale | Estado después |
+|---|-------|--------------|-------------|------|----------------|
+| 1 | `intentar(t, CLOSED)` | OPEN | ❌ OPEN solo va a IN_PROGRESS | `rechazado: No se puede pasar de OPEN a CLOSED` | OPEN (**no cambió**) |
+| 2 | `intentar(t, IN_PROGRESS)` | OPEN | ✅ | `ok → IN_PROGRESS` | IN_PROGRESS |
+| 3 | `intentar(t, OPEN)` | IN_PROGRESS | ❌ no se vuelve atrás | `rechazado: No se puede pasar de IN_PROGRESS a OPEN` | IN_PROGRESS |
+| 4 | `intentar(t, CLOSED)` | IN_PROGRESS | ✅ | `ok → CLOSED` | CLOSED |
+
+> El "estado antes" de cada fila es el "estado después" de la fila anterior. **Un rechazo no cambia nada.**
+
+---
+
+#### 📁 Archivos
+
+| Archivo | Qué haces | ¿Tiene `main`? |
+|---------|-----------|----------------|
+| `src/Models/OrderSummary.java` | **borras** lo que tiene y escribes el record (Parte A) | ❌ no |
+| `src/Models/Order.java` | **agregas** cosas, no borras nada (Partes B a F) | ❌ no |
+| `src/practical/modern/OrderStatusLab.java` | el laboratorio (Parte G) | ✅ sí |
+
+`OrderStatus` **no se toca**: ya lo tienes de la Tarea 3 (con `canTransitionTo` e `isFinal`).
+
+---
+
+#### Parte A — el record `OrderSummary` (5 min)
+
+1. Abre `src/Models/OrderSummary.java` y **borra todo** su contenido.
+2. Escribe un record con **estos 6 componentes, en este orden** (el orden importa: es el orden del constructor y
+   del `toString`):
+
+   | # | Nombre | Tipo | Qué guarda |
+   |---|--------|------|-----------|
+   | 1 | `orderId` | `BigInteger` | el id del pedido |
+   | 2 | `customerName` | `String` | el **nombre** del cliente (no el `Customer` entero) |
+   | 3 | `itemCount` | `int` | cuántos productos **distintos** hay |
+   | 4 | `totalUnits` | `int` | cuántas **unidades** en total |
+   | 5 | `total` | `BigDecimal` | el precio total |
+   | 6 | `status` | `OrderStatus` | el estado |
+
+3. Agrega los `import` que falten (`BigInteger`, `BigDecimal`). `OrderStatus` está en el mismo paquete `Models`:
+   no necesita import.
+4. **Sin cuerpo:** el record termina en `{}`. No le escribas constructor (Java lo genera, sección 3.1).
+
+✅ **Para comprobar:** compila (comando abajo, en "Compilar"). Si compila, sigue.
+
+#### Parte B — el campo `status` (5 min)
+
+En `Order`:
+1. Agrega el campo `private OrderStatus status`, que empiece en `OrderStatus.PENDING`. Puedes darle el valor al
+   declararlo (como el `Ticket` de arriba) **o** en el constructor; elige una sola.
+2. Agrega `public OrderStatus getStatus()`, que lo devuelve.
+
+> ¿Por qué el campo **no** es `final`? Porque el estado **va a cambiar**. `id` sí es `final` porque nunca cambia.
+
+#### Parte C — `changeStatus` (10 min)
+
+Agrega `public void changeStatus(OrderStatus next)`. Hace **dos cosas, en este orden**:
+
+1. **Pregunta** al estado actual si puede pasar a `next`: `status.canTransitionTo(next)`.
+2. - Si la respuesta es `false` → lanza:
+     `throw new IllegalStateException("No se puede pasar de " + status + " a " + next);`
+   - Si es `true` → cambia el estado: `status = next`.
+
+**Reglas:**
+- **Ningún** `if` sobre estados concretos (nada de `if (status == PAID && next == SHIPPED)`). Las reglas ya están
+  en tu `enum`; `Order` solo **pregunta**. (Esto es la pregunta P6.3.)
+- El mensaje del `throw`, **letra por letra** como arriba: el laboratorio depende de él.
+
+Para el paso 3 te va a servir tener a mano las reglas de **tu** `OrderStatus` (las copié de tu `canTransitionTo`):
+
+```
+PENDING ──▶ PAID ──▶ SHIPPED ──▶ DELIVERED
+   │          │
+   └──────────┴──▶ CANCELLED
+
+DELIVERED y CANCELLED: no van a ningún lado (son finales).
+```
+
+> `IllegalStateException` es como la `IllegalArgumentException` que ya usas, pero significa *"el objeto está en un
+> estado en el que no se puede hacer eso"*. No hace falta `throws` en la firma (es *unchecked*). En la lección 06 la
+> vas a ver a fondo.
+
+#### Parte D — `addItem` solo en `PENDING` (5 min)
+
+En tu `addItem` (el que ya tienes), **la primera línea** del método:
+- si el estado **no** es `PENDING` → `throw new IllegalStateException("No se pueden agregar productos a un pedido en estado " + status);`
+
+> Tu `addItem` tiene un `try/catch (Exception e)` que devuelve `false`. **No lo toques.** Pon la comprobación
+> **antes** del `try`, como primera línea. Si la pones **dentro** del `try`, el `catch (Exception e)` se "come" tu
+> excepción y el método devuelve `false` en silencio (por qué es un problema: lección 06).
+
+#### Parte E — `findItem` (5 min)
+
+Agrega `public Optional<OrderItem> findItem(Product product)`: devuelve el item de ese producto, o un `Optional`
+vacío si el producto no está en el pedido.
+
+- No necesitas un `for`: tu `orderItems` es un `Map<Product, OrderItem>`, así que `orderItems.get(product)` ya te
+  da el item… **o `null` si no está**.
+- Por eso: `Optional.of(...)` **no** sirve (con `null` lanza `NullPointerException`). Usa `Optional.ofNullable(...)`
+  (sección 6.2). Es **una sola línea**.
+- Import: tu `Order` ya tiene `import java.util.*;`, que incluye `Optional`. No hace falta agregar nada.
+
+**Ejemplo con otros datos** (ejecutado):
+```java
+Map<String, Integer> stock = new HashMap<>();
+stock.put("lapiz", 10);
+System.out.println(Optional.ofNullable(stock.get("lapiz")));   // Optional[10]
+System.out.println(Optional.ofNullable(stock.get("goma")));    // Optional.empty
+Optional.of(stock.get("goma"));                                // NullPointerException
+```
+
+#### Parte F — `summary()` (5 min)
+
+Agrega `public OrderSummary summary()`: crea un `OrderSummary` con `new OrderSummary(...)` y lo devuelve.
+
+Los 6 argumentos, **en el orden del record** (Parte A). Para cada uno ya tienes de dónde sacarlo:
+
+| Componente del record | Lo sacas de… |
+|-----------------------|--------------|
+| `orderId` | el campo `id` |
+| `customerName` | `customer.getName()` |
+| `itemCount` | tu método `getItemCount()` |
+| `totalUnits` | tu método `getTotalUnits()` |
+| `total` | tu método `getTotalPrice()` |
+| `status` | el campo `status` |
+
+> Es **una línea** (`return new OrderSummary(...);`), como `summary()` del `Ticket` pero con 6 datos.
+
+#### Compilar (después de cada parte)
+
+```bash
+javac -d out/cli $(find src -name '*.java')
+```
+
+**Si te sale este error…**
+
+| Error | Qué significa | Qué revisar |
+|-------|---------------|-------------|
+| `constructor OrderSummary in record OrderSummary cannot be applied to given types` | le pasas a `new OrderSummary(...)` otra cantidad u otro orden de datos | que sean **6**, en el orden de la tabla de la Parte A |
+| `incompatible types: Customer cannot be converted to String` | pasaste `customer` en vez de su nombre | `customer.getName()` |
+| `cannot find symbol: class Optional` | falta el import | `import java.util.Optional;` |
+| `missing return statement` | `summary()` o `findItem` sin `return` | que empiecen con `return` |
+
+---
+
+#### Parte G — El laboratorio `OrderStatusLab` (30 min)
+
+**G.1 — Los datos.** En `main`, crea **solo estos 4 productos** (cópialos de tu `OptionalLab`, pero con los nombres
+**exactos** de esta tabla: `"curso java"` en minúsculas y `"audífonos"` con tilde):
+
+| Variable | Clase | id | Nombre | Precio | Peso / fileSize |
+|----------|-------|----|--------|--------|-----------------|
+| `thinkpad` | `Laptop` | 40 | `"ThinkPad"` | `1200.00` | `2.1` |
+| `curso` | `DigitalProduct` | 7 | `"curso java"` | `49.00` | `2.5` |
+| `mouse` | `PhysicalProduct` | 31 | `"Mouse"` | `49.00` | `0.2` |
+| `audifonos` | `PhysicalProduct` | 18 | `"audífonos"` | `89.90` | `0.3` |
+
+Después, el cliente y el pedido:
 ```java
 Customer lucia = new Customer(BigInteger.ONE, "Lucía Ramos", "lucia@mail.com");
 Order order = new Order(BigInteger.valueOf(1001), lucia);
@@ -2395,51 +2605,92 @@ order.addItem(thinkpad, 1);
 order.addItem(mouse, 2);
 order.addItem(curso, 1);
 ```
-> No agregues el mismo producto dos veces (eso depende de la Tarea 6 de la lección 03, que sigue pendiente).
+> `audifonos` **no** se agrega aquí: se usa en el paso 2 (para buscar algo que no está) y en el paso 3b.
+> No agregues el mismo producto dos veces (tu `addItem` lo reemplazaría: deuda de la Tarea 6 de la lección 03).
 
-Para no repetir `try/catch` en cada paso, haz este método en el lab:
-```java
-static void intentar(Order order, OrderStatus next) {
-    // try: order.changeStatus(next) e imprime "ok → " + order.getStatus()
-    // catch (IllegalStateException e): imprime "rechazado: " + e.getMessage()
-}
+**G.2 — El método `intentar`.** Fuera de `main` (al lado de tu `printl`), escribe
+`static void intentar(Order order, OrderStatus next)`. Por dentro, en este orden:
+1. `try {`
+2. llama a `order.changeStatus(next);`
+3. imprime `"ok → " + order.getStatus()`
+4. `} catch (IllegalStateException e) {`
+5. imprime `"rechazado: " + e.getMessage()`
+6. `}`
+
+> Si `changeStatus` lanza, la línea 3 **no se ejecuta**: salta directo al `catch`. Por eso nunca vas a ver
+> `ok →` y `rechazado:` juntos.
+
+**G.3 — Los pasos.** Recuerda la plantilla: `System.out.println("---- T6 · Paso N ----");` antes de cada paso,
+`// espero:` **antes** de ejecutar, y `// real: ... porque: ...` solo si fallaste.
+
+**Paso 1 — el resumen recién creado.** Imprime `order.summary()`.
+
+Antes de escribir el `espero`, calcula los números con esta tabla (en un comentario):
 ```
+// producto   precio  × cantidad = subtotal
+// thinkpad   ______  ×   ___    = ________
+// mouse      ______  ×   ___    = ________
+// curso      ______  ×   ___    = ________
+// total = ________   itemCount = ___ (productos distintos)   totalUnits = ___ (unidades)
+```
+> **Escala:** `BigDecimal` con 2 decimales × un entero da **2 decimales**. Ejemplo con otros datos (ejecutado):
+> `15.50 × 3 = 46.50`, y `46.50 + 2.00 = 48.50`.
 
-**Pasos:**
+Formato del `espero`: el `toString` de un record es `NombreDelRecord[campo1=valor1, campo2=valor2, ...]` (mira la
+salida del `Ticket` arriba). Escribe la línea **completa**, con los 6 campos en orden.
 
-**Paso 1.** Imprime `order.summary()`. `// espero:` la línea completa (formato de `toString` de un record). Calcula
-el total a mano: `1200.00×1 + 49.00×2 + 49.00×1`.
+**Paso 2 — buscar items.** Tres `println` separados, cada uno con su `espero`:
 
-**Paso 2.** Imprime en una línea `order.findItem(mouse).isPresent()`, `order.findItem(mouse).get().getQuantity()`
-y `order.findItem(audifonos)`. `// espero:`
+| # | Imprime | espero |
+|---|---------|--------|
+| a | `order.findItem(mouse).isPresent()` | |
+| b | `order.findItem(mouse).get().getQuantity()` | |
+| c | `order.findItem(audifonos)` ← ¿cómo se imprime un `Optional` vacío? (sección 6.2) | |
 
-**Paso 3 — el recorrido de un pedido.** Llena la tabla **antes** de ejecutar y después ejecuta las líneas **en
-este orden**:
+**Paso 3 — el recorrido del pedido.** Copia esta tabla en un comentario y **llénala fila por fila ANTES de
+ejecutar**, como la del `Ticket`. Usa el diagrama de la Parte C.
 
-| # | Línea | Estado antes | espero (`ok → ...` o `rechazado: ...`) | real |
-|---|-------|--------------|----------------------------------------|------|
-| a | `intentar(order, OrderStatus.PAID);` | PENDING | | |
-| b | `order.addItem(audifonos, 1);` (en su `try/catch`, imprime `e.getMessage()`) | | | |
-| c | `intentar(order, OrderStatus.PENDING);` | | | |
-| d | `intentar(order, OrderStatus.PAID);` | | | |
-| e | `intentar(order, OrderStatus.SHIPPED);` | | | |
-| f | `intentar(order, OrderStatus.CANCELLED);` | | | |
-| g | `intentar(order, OrderStatus.DELIVERED);` | | | |
+| # | Línea | Estado antes | ¿Permitido? | espero (lo que imprime) | Estado después |
+|---|-------|--------------|-------------|-------------------------|----------------|
+| a | `intentar(order, OrderStatus.PAID);` | PENDING | | | |
+| b | `order.addItem(audifonos, 1);` (ver nota) | | | | |
+| c | `intentar(order, OrderStatus.PENDING);` | | | | |
+| d | `intentar(order, OrderStatus.PAID);` | | | | |
+| e | `intentar(order, OrderStatus.SHIPPED);` | | | | |
+| f | `intentar(order, OrderStatus.CANCELLED);` | | | | |
+| g | `intentar(order, OrderStatus.DELIVERED);` | | | | |
 
-> La columna "estado antes" es la clave: un intento **rechazado** no cambia el estado. Llénala fila por fila.
+> **Fila b:** ponla en su propio `try { ... } catch (IllegalStateException e) { ... }` e imprime
+> `e.getMessage()`. `addItem` no cambia el estado: su "estado después" es igual al "antes".
+> **Fila d:** mira bien el "estado antes". Pregúntate: ¿tu `canTransitionTo` permite ir a **sí mismo**?
 
-**Paso 4.** Imprime `order.summary()` y `order.getStatus().isFinal()`. `// espero:` ¿qué cambió en el resumen
-respecto al paso 1?
+Después ejecuta las 7 líneas **en este orden** y compara letra por letra.
 
-**Paso 5 — otro pedido que se cancela.** Crea `order2` (id `1002`, mismo cliente) con `audifonos` × 3. Ejecuta
-`intentar(order2, OrderStatus.CANCELLED)` y después `intentar(order2, OrderStatus.PAID)`. Imprime
-`order2.summary()`. `// espero:` las 3 líneas (calcula el total: `89.90 × 3`).
+**Paso 4 — el resumen después del recorrido.** Imprime `order.summary()` y `order.getStatus().isFinal()`.
+- `// espero:` las 2 líneas.
+- En un comentario: *"Respecto al paso 1, en el resumen cambió solo ___. No cambió el total porque ___."*
 
-**Paso 6 — el resumen es una foto.** Guarda `OrderSummary foto = order2.summary();`. Imprime
-`foto.equals(order2.summary())` y `foto.total()`. `// espero:` ¿Por qué el `equals` da lo que da, si son dos
-objetos distintos?
+**Paso 5 — otro pedido que se cancela.**
+1. Crea `Order order2 = new Order(BigInteger.valueOf(1002), lucia);`
+2. `order2.addItem(audifonos, 3);`
+3. `intentar(order2, OrderStatus.CANCELLED);`
+4. `intentar(order2, OrderStatus.PAID);`
+5. Imprime `order2.summary()`.
 
-**Preguntas:**
+`// espero:` las **3 líneas** (dos de `intentar` y el resumen). Calcula a mano: `89.90 × 3 = ______`.
+
+**Paso 6 — dos resúmenes iguales.**
+1. `OrderSummary foto = order2.summary();`
+2. Imprime `foto.equals(order2.summary())` → `// espero:`
+3. Imprime `foto == order2.summary()` → `// espero:`
+4. Imprime `foto.total()` → `// espero:` (ojo: accesor **sin** `get`, sección 3.2)
+
+En un comentario: *"`equals` da ___ y `==` da ___ porque cada llamada a `summary()` crea ___, pero un record
+compara ___ (sección 3.1)."*
+
+---
+
+**Preguntas** (en un comentario al final de `OrderStatusLab`; llena **todos** los `___`):
 - **P6.1** *"`Order` es una clase y no un record porque ___. `OrderSummary` es un record porque ___."*
 - **P6.2** *"En el paso 3, la fila (c) fue rechazada porque ___, y el estado siguió siendo ___."*
 - **P6.3** *"`changeStatus` no tiene ningún `if` sobre estados concretos (como `if (status == PAID && ...)`)
@@ -2447,14 +2698,19 @@ objetos distintos?
 - **P6.4** *"`findItem` usa `Optional.ofNullable` y no `Optional.of` porque `get` del `Map` ___."*
 - **P6.5** *"`summary()` devuelve un `OrderSummary` en vez del propio `Order` porque quien lo recibe ___."*
 
-**Checklist:**
-- [ ] `status` empieza en `PENDING`; `changeStatus` usa `canTransitionTo` (sin `if` por estado)
-- [ ] `addItem` rechaza si no está en `PENDING`
-- [ ] `findItem` con `Optional.ofNullable`
-- [ ] `OrderSummary` como record en su propio archivo
-- [ ] tabla del paso 3 con la columna "estado antes", llenada **antes** de ejecutar
-- [ ] pasos 1 y 5 con el total calculado a mano
+**Checklist antes de pedir la revisión:**
+- [ ] `OrderSummary`: record con los **6** componentes de la Parte A, en ese orden, sin `Record` ni `urlFoto`
+- [ ] `status` empieza en `PENDING` y **no** es `final`
+- [ ] `changeStatus` usa `canTransitionTo`, sin `if` por estado concreto, mensaje letra por letra
+- [ ] `addItem`: la comprobación de estado es la **primera línea**, antes del `try`
+- [ ] `findItem` en una línea con `Optional.ofNullable`
+- [ ] `summary()` en una línea, con `customer.getName()` y tus 3 métodos que ya calculan
+- [ ] datos exactos (`"curso java"`, `"audífonos"`)
+- [ ] paso 1 y paso 5 con la cuenta hecha a mano en el comentario
+- [ ] tabla del paso 3 llena **antes** de ejecutar (las 6 columnas)
+- [ ] pasos 4 y 6 con su frase completa
 - [ ] P6.1–P6.5
+- [ ] cada ✅ solo si coincide **letra por letra**
 
 ---
 
