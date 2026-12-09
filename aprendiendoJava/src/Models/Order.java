@@ -30,6 +30,7 @@ public class Order {
         } catch (Exception e) {
             return false;
         }
+        // TODO L06
 
         return true;
     }
@@ -57,6 +58,7 @@ public class Order {
         } catch (Exception e) {
             return false;
         }
+        // TODO L06
     }
 
     public boolean isEmpty() {

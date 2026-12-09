@@ -1433,6 +1433,158 @@ las dos.** Si **8 de 10** te salen solas, pasa a las tareas. Si no, dime cuáles
 10. ¿Por qué `Renewal` debería recibir `LocalDate today` en vez de llamar a `LocalDate.now()`? ¿Qué problema
     evita?
 
+> ## 🔍 REVISIÓN AUTOEVALUACIÓN + 🧪 — 2026-12-09 · **6/10** · 🔁 rehaz 1, 3, 4, 6, 7 y 9 (v2) antes de la Tarea 1
+> Historial: **v1 6/10**. Revisado leyendo `ExceptionPlayground` y comprobando cada respuesta con Java 21.
+
+**✅ Ya está bien:** checked/unchecked (2), qué tiene de malo tragarse la excepción (5), el orden de cierre en
+`try`-with-resources (8) y por qué recibir `today` (10). En los ✅ de las secciones 4, 5 y 6 también acertaste.
+**Lo que te cuesta no es todo el tema: son 3 ideas concretas** (abajo, con su porqué). Si las entiendes, subes a 9.
+
+### Autoevaluación
+
+| # | Tu respuesta (resumida) | Nota | Qué falta |
+|---|-------------------------|------|-----------|
+| 1 | "terminan `leerCantidad`, `main` hasta el final…; se ve primero el error" | ½ | ver 🔴 IDEA 1 |
+| 2 | checked → padre `Exception`, obliga a gestionarla; unchecked → `RuntimeException`, libre, "se puede propagar" | ✅ 1 | matiz abajo (🟡 2) |
+| 3 | "imprime x y luego F" | ❌ 0 | ver 🔴 IDEA 2: es al revés |
+| 4 | "noes" | ❌ 0 | ver 🟠 IDEA 3 |
+| 5 | silencia el error; lanzar una excepción propia o existente | ✅ 1 | completa con: *"y atrapar solo el tipo concreto que sé manejar; si no sé qué hacer, no atrapo y la dejo subir"* (4.3, errores 3 y 4) |
+| 6 | `extends RuntimeException`, constructor con `super(...)`; "llamo a `super()`" | ½ | ver 🟠 6 |
+| 7 | "para usar `e.getCause()`, nos avisa el porqué" | ½ | ver 🟠 7 |
+| 8 | inverso; se cierran antes del `catch` | ✅ 1 | |
+| 9 | "da el mismo que al inicio, sería el mismo" | ½ | ver 🟠 9 |
+| 10 | "así podríamos testear el método" | ✅ 1 | para completar la 2.ª parte: *el resultado dependería del día en que corre: un test que pasa hoy falla mañana* |
+
+**Total: 6/10.** Para pasar a las tareas hacen falta 8.
+
+---
+
+#### 🔴 IDEA 1 — Pregunta 1: cuando nadie atrapa, **todos** los métodos de la cadena se cortan
+
+**Qué pasa:** escribiste que termina `leerCantidad` y que `main` sigue "hasta el final". Se te olvidó `procesar`
+y `main` **no** llega al final. Eso es justamente lo que dice la palabra *"nadie la atrapa"*.
+
+**Teoría (sección 1, pasos 2 a 5):** la excepción corta `leerCantidad`, **sube** a `procesar` (nadie la atrapa →
+también se corta), **sube** a `main` (nadie → se corta) y el programa muere. Ningún método termina "normal".
+
+**Ejemplo (otros nombres, ejecutado):**
+```java
+static int leer(String t)     { return Integer.parseInt(t); }
+static void procesar(String t){ int c = leer(t); System.out.println("procesar fin " + c); }
+// main: procesar("x"); System.out.println("main fin");
+```
+```
+Exception in thread "main" java.lang.NumberFormatException: For input string: "x"
+	at java.base/java.lang.NumberFormatException.forInputString(...)   ← de Java: salta
+	at java.base/java.lang.Integer.parseInt(...)                         ← de Java: salta
+	at Chk.leer(Chk.java:5)          ← ★ PRIMERA línea con TU clase: aquí miras
+	at Chk.procesar(Chk.java:6)
+	at Chk.main(Chk.java:16)
+```
+Ni `procesar fin` ni `main fin` se imprimen.
+
+**Segunda parte:** "se ve primero el error" es la mitad. Los 3 pasos de la sección 1.1: (1) la primera línea =
+**tipo y mensaje**; (2) la **primera línea `at` con tu paquete** = dónde explotó; (3) si hace falta, bajar para ver
+quién pasó el dato malo.
+
+#### 🔴 IDEA 2 — Pregunta 3: el `finally` corre **antes** de que el que llama reciba el `"x"`
+
+**Qué pasa:** respondiste `x → F`. Comprobado, sale **`F` y después `x`**.
+
+**Por qué (sección 3.2):** el `try` **no imprime** `"x"`, lo **devuelve**. Quien lo imprime es el `println` que
+llamó al método, y ese `println` solo recibe el valor cuando el método **terminó**. Y el método no termina hasta
+que corre el `finally`:
+1. `return "x"` → *prepara* el valor (todavía no sale del método)
+2. corre el `finally` → imprime `F`
+3. el método termina → `println` recibe `"x"` → imprime `x`
+
+**Truco para no confundirte:** pregúntate *"¿quién imprime cada cosa y cuándo recibe el dato?"* (es tu punto débil
+de siempre, sección 0.3: **devolver** no es **imprimir**).
+
+#### 🟠 IDEA 3 — Pregunta 4: el padre atrapa a los hijos, así que el hijo debe ir primero
+
+**Qué pasa:** respuesta vacía. Tiene sentido: esta regla venía de la **sección 10 de la lección 04**
+(`instanceof`), que es justo la Tarea 5 de L04 que saltaste. Te la dejo armada:
+
+| | Lección 04 (`instanceof`) | Lección 06 (`catch`) |
+|-|---------------------------|----------------------|
+| Error | `if (e instanceof Empleado)` antes que `if (e instanceof Gerente)` | `catch (RuntimeException e)` antes que `catch (NumberFormatException e)` |
+| Por qué falla | un `Gerente` **también es** `Empleado`: entra al primer `if` | un `NumberFormatException` **también es** `RuntimeException`: entra al primer `catch` |
+| Consecuencia | el segundo `if` nunca se usa (compila, pero es un bug) | el segundo `catch` nunca se usa → Java **no compila**: `has already been caught` |
+| Regla | de lo más **específico** a lo más **general** | igual |
+
+**Para la v2 (llena):** *"No compila porque `NumberFormatException` es ____ de `RuntimeException`, así que el
+primer `catch` ya ____ y el segundo nunca ____. Es la misma regla que ____ de la lección 04: de lo más ____ a lo
+más ____."*
+
+#### 🟠 6 — Pregunta 6: `super()` vacío **no** basta: hay que pasarle el **mensaje**
+
+Tu esqueleto está bien (`super(...)`), pero al final escribiste "llamo a `super()`". Sin argumentos, el padre no
+recibe texto → `getMessage()` da `null` (lo respondiste bien en la sección 5, pregunta 2). Lo que se llama es
+**`super(mensaje)`**. (Detalle: `RuntimeExceptino` → `RuntimeException`.)
+
+#### 🟠 7 — Pregunta 7: la causa guarda la excepción **original** y sale como `Caused by`
+
+`getCause()` es la consecuencia, no el para qué. **Para qué (sección 5.3):** cuando conviertes una excepción
+técnica (`NumberFormatException`) en una tuya, el 2.º parámetro **guarda la original** para no perder la pista.
+**En el stack trace** aparece una línea más (comprobado):
+```
+java.lang.IllegalStateException: No se pudo
+	at Chk.main(Chk.java:15)
+Caused by: java.lang.NumberFormatException: coma      ← ★ esto es lo que agrega la causa
+	... 1 more
+```
+**Para la v2 (llena):** *"Sirve para guardar la excepción ____ y no perderla. En el stack trace aparece una línea
+que empieza con ____."*
+
+#### 🟠 9 — Pregunta 9: la segunda parte pedía otro valor
+
+Primera parte ✅ (`d` sigue en `2027-01-31`). Pero "si guardaras el resultado" **no** es el mismo: sería
+`2027-02-28` (no hay 31 de febrero → último día del mes). Tú mismo lo respondiste bien en el ✅ de la sección 7.
+Comprobado:
+```java
+LocalDate d = LocalDate.of(2027, 1, 31);
+d.plusMonths(1);               // se pierde
+LocalDate e = d.plusMonths(1); // se guarda
+// d → 2027-01-31   e → 2027-02-28
+```
+
+#### 🟡 2 — Matiz de la pregunta 2
+
+- `RuntimeException` **también** es hija de `Exception`. Más exacto: *checked = hija de `Exception` que **no** pasa
+  por `RuntimeException`*.
+- "Gestionarla" = **dos** opciones: `try/catch` **o** declararla con `throws`.
+- **Las dos** se propagan (suben). La diferencia no es esa: es que con la checked el compilador te obliga a
+  escribir `throws` en cada método por donde sube.
+
+---
+
+### Los 🧪 (ejecuté tu `ExceptionPlayground`)
+
+| Sección | Estado | Qué falta |
+|---------|--------|-----------|
+| 1 | ½ | falta imprimir `"A"`/`"B"` y `"edad: "`, y el paso 3: copiar las líneas `at` de tu clase con el método al lado |
+| 2 | ✅ | los 4 "¿compila?" bien con su error |
+| 3 | ½ | `pagar("15,90")`: esperaste `4 5 6`, real `1 2 4 5 6` (el `1` y el `2` salen **antes** de fallar: sección 3.1). Falta el paso 3 (`ArithmeticException` + `main`) |
+| 4 | ✅ | los dos `0` y la conclusión. Los `// TODO L06` quedaron **debajo** del `try`; iban **en** la línea del `try` (no importa mucho) |
+| 5 | ❌ bug | ver abajo |
+| 6 | ❌ | no está hecho (`Linterna`, 9 líneas) |
+| 7 | ½ | `Period`: esperaste `0-0-24`, real **`P24D`** (así se imprime un `Period`: P = periodo, 24D = 24 días). Faltan pasos 1b, 2, el `"d/M/yyyy"` del 4 y el 5 |
+
+#### 🔴 CRÍTICO — 🧪 5: tu excepción dice la edad equivocada
+```java
+if (age < 18) throw new AgeException(18);   // ← pasas 18, no la edad real
+```
+Salida real: `Edad no permitida:18`, pero entró alguien de **16**. Tu `AgeException` recibe *"la edad"*: pásale
+**la variable**. Además faltan el campo `int age` + su getter, imprimir `e` y el experimento del paso 4.
+
+---
+
+### Para llegar a 8/10 (y empezar la Tarea 1)
+- [ ] Rehacer **1, 3, 4, 6, 7 y 9** debajo de las tuyas como `/** Autoevaluación v2 */` (no borres la v1)
+- [ ] 🧪 5: pasar `age` real, campo + getter, imprimir las 3 cosas y hacer el paso 4
+- [ ] 🧪 3 paso 3 y 🧪 6 (son los dos que entrenan **orden de líneas**: tus fallos 1 y 3 son de eso)
+
 ---
 
 ## 10. Tareas
