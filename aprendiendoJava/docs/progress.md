@@ -40,7 +40,8 @@ media —`instanceof` y ranking por valor vuelven con Streams/`groupingBy`—; T
 
 | Tarea L06 | Archivo | Estado |
 |-----------|---------|--------|
-| Autoevaluación + 🧪 | `ExceptionPlayground`, `AgeException` | 🔁 v1 6/10 (2026-12-09): ✅ 2, 5, 8, 10; ❌ P3 (cree que sale `x` antes que `F`: confunde devolver con imprimir), P4 vacía (regla hijo-antes-que-padre = `instanceof` de L04 T5 saltada); ½ P1 (cree que `main` sigue), P6 (`super()` sin mensaje), P7 (no menciona `Caused by`), P9. 🧪 5 bug `new AgeException(18)`; 🧪 6 sin hacer |
+| Autoevaluación + 🧪 | `ExceptionPlayground`, `AgeException` | 🔁 v1 6/10 (2026-12-09): ✅ 2, 5, 8, 10; ❌ P3 (cree que sale `x` antes que `F`: confunde devolver con imprimir), P4 vacía (regla hijo-antes-que-padre = `instanceof` de L04 T5 saltada); ½ P1 (cree que `main` sigue), P6 (`super()` sin mensaje), P7 (no menciona `Caused by`), P9. 🧪 5 bug `new AgeException(18)`; 🧪 6 sin hacer; bug `AgeException` arreglado 2026-12-10 |
+| 1. Stack traces + checked/unchecked + `getMessage` | `ExceptionBasics` | 🔁 v1 5,5/10 (2026-12-10): pasos 3, 5, P1.1 ✅; ❌ P1.2 al revés (checked "hereda de Runtime") → caso E "no compila" y P1.4; ❌ cree que `getMessage()` da el nombre de la excepción (leyó mal su salida `null`, P1.3); 🟠 números de línea inventados en paso 2. Autoevaluación v2 aún pendiente (solo arregló `AgeException(age)`) |
 
 **Atraso:** hoy (2026-10-27) es la semana 5 del roadmap; vamos 1 semana atrasados (la lección 04 era del 19 oct).
 

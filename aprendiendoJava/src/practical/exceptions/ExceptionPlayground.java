@@ -80,7 +80,7 @@ public class ExceptionPlayground {
 
     private static void entrarAlCasino(int age) {
         if (age < 18) {
-            throw new AgeException(18);
+            throw new AgeException(age);
         }
     }
 

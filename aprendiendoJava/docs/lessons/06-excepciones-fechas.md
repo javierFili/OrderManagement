@@ -1712,6 +1712,116 @@ Paquetes nuevos: `practical.exceptions` (`src/practical/exceptions/`), `practica
 - [ ] ✅ solo donde coincide letra por letra
 - [ ] P1.1–P1.4, todos los huecos
 
+> ## 🔍 REVISIÓN TAREA 1 — 2026-12-10 · **5,5/10** · 🔁 corrige 2 confusiones y vuelve a pedir revisión
+> Historial: **v1 5,5/10**. Revisado leyendo `ExceptionBasics` y ejecutándolo con Java 21 (también con el
+> `printStackTrace` en la misma línea, para ver los números de línea reales de **tu** archivo).
+> Nota: la **autoevaluación v2** sigue pendiente (solo arreglaste el bug de `AgeException`, ✅).
+
+**✅ Ya está bien:** el paso 3 (viste que ahora explota en **otro** método, `calcularTotal`, y copiaste el mensaje
+de `BigDecimal`), el paso 5 (no sale `total` porque salta al `catch`), 6 de los 7 casos de la Parte B, los errores
+copiados en los casos que no compilan, y P1.1.
+
+### Tabla por paso
+
+| Paso | Nota | Qué pasa |
+|------|------|----------|
+| 1 | ½ | escribiste `// espero: 25.00` (es el resultado del paso 4). Más abajo sí respondiste "inicio sí, total no" ✅, pero falta **qué excepción** |
+| 2 | ½ | tipo ✅, mensaje ✅. Los **números de línea** están mal o faltan: ver 🟠 1 |
+| 3 | ✅ | falta solo la línea: **108** (`new BigDecimal(precio)`). Explota **antes** de llegar a `leerCantidad` |
+| 4 | ½ | real: **`total: 25.00`**. Tú: `25.00`. "Letra por letra" incluye el `total: ` |
+| 5 | ✅ casi | falta escribir las líneas **en orden**: `inicio`, `data invalido:For input string: "dos"` |
+| 6 | ¾ | 6/7 ✅. ❌ caso **E** (sí compila: ver 🔴 1). Caso A: `espero` dice "cerraoo" (era "sí compila"). Faltan las columnas `real` y la respuesta del caso C: ¿en qué línea marca el error? |
+| 7 | ❌ | ver 🔴 2. Además, faltó imprimir `e` (eran **tres** líneas) |
+| 8 | ❌ | ver 🔴 2 |
+| P1.1 | ✅ | "funciones hechas por mí" = tu paquete. Bien |
+| P1.2 | ½ | ver 🔴 1: lo escribiste **al revés** |
+| P1.3 | ❌ | ver 🔴 2 |
+| P1.4 | ❌ | ver 🔴 1 |
+
+---
+
+#### 🔴 CRÍTICO 1 — checked vs unchecked: P1.2 al revés, y por eso fallas el caso E y P1.4
+
+**Qué pasa:** escribiste *"checked si hereda de `RuntimeException` pero no de `Exception`"*. Es al revés (en la
+autoevaluación lo tenías bien). Y en el caso E esperaste "no compila" para `Integer.parseInt("abc")`, que **sí**
+compila (tu `caseE()` no está comentado y el archivo compila). En P1.4 respondiste "es texto, no enteros": eso
+explica por qué **falla al ejecutar**, no por qué **compila**.
+
+**Teoría (sección 2):** la pregunta del compilador **no** es "¿esto puede fallar?" (casi todo puede fallar). Es
+*"¿la excepción que puede salir es checked?"*. Y eso se sabe subiendo por los padres:
+
+**Ejemplo (otros datos, ejecutado):**
+```
+DateTimeParseException > DateTimeException > RuntimeException > Exception    → pasa por Runtime → UNCHECKED
+FileNotFoundException  > IOException > Exception                             → no pasa por Runtime → CHECKED
+```
+```java
+LocalDate.parse("x");      // ✅ compila (y explota al ejecutar)
+new FileReader("x");       // ❌ unreported exception FileNotFoundException; must be caught or declared to be thrown
+```
+
+**Haz tú (P1.4 v2):** sube por los padres de `NumberFormatException` (`Ctrl + clic` en IntelliJ) y escribe la
+cadena. ¿Pasa por `RuntimeException`? Con eso completa: *"compila porque `NumberFormatException` es ____ (hija
+de ____ → ____)"*.
+
+**P1.2 v2 (llena):** *"Una excepción es checked si hereda de ____ pero no de ____."*
+
+#### 🔴 CRÍTICO 2 — `getMessage()` **no** es el nombre de la excepción
+
+**Qué pasa:** en el paso 7 esperabas `UnsupportedOperationException`, y en P1.3 escribiste que `getMessage()`
+imprimió eso. **No**: tu programa imprimió esto (mira bien la primera línea):
+```
+null                              ← e.getMessage()
+UnsupportedOperationException     ← e.getClass().getSimpleName()
+```
+Lo leíste rápido y pensaste que la segunda línea era `getMessage()`. **Este es el punto de toda la Parte C**
+(sección 0.2): `List.of(...).add` lanza la excepción **sin mensaje**, así que `getMessage()` da `null`.
+
+**Teoría — tres cosas distintas:**
+
+| Imprimes | Qué sale | Ejemplo `Integer.parseInt("x")` | Ejemplo `new ArrayList<String>().iterator().next()` |
+|----------|----------|-------------------------------|------------------------------------|
+| `e.getMessage()` | **solo el texto** (puede ser `null`) | `For input string: "x"` | `null` 😱 |
+| `e` | **clase completa + `: ` + texto** | `java.lang.NumberFormatException: For input string: "x"` | `java.util.NoSuchElementException` |
+| `e.getClass().getSimpleName()` | solo el nombre corto | `NumberFormatException` | `NoSuchElementException` |
+
+(Ejecutado.) Por eso, **para depurar se imprime `e`**: nunca sale `null` y te dice el tipo. Tu "el error y la
+causa" no responde eso; la causa es otra cosa (sección 5.3).
+
+**Haz tú:** vuelve a predecir pasos 7 y 8 **con la tabla de arriba** (son 3 + 2 líneas), ejecuta y escribe
+`real`/`porque` donde falles. **P1.3 v2 (llena):** *"`getMessage()` imprimió ____ porque ____. Para depurar es
+mejor imprimir ____."*
+
+#### 🟠 IMPORTANTE 1 — Paso 2: los números de línea se leen del *stack trace*, no se calculan
+
+Escribiste "línea 25" y "línea 8 del main". En tu archivo no son esos. Con tu código, el *stack trace* real es:
+```
+java.lang.NumberFormatException: For input string: "dos"
+	at java.base/...                                                    ← de Java: saltar
+	at practical.exceptions.ExceptionBasics.leerCantidad(ExceptionBasics.java:114)   ← explotó aquí
+	at practical.exceptions.ExceptionBasics.calcularTotal(ExceptionBasics.java:109)  ← lo llamó
+	at practical.exceptions.ExceptionBasics.main(ExceptionBasics.java:15)            ← llamó al anterior
+```
+El número está **dentro del paréntesis**, después de los dos puntos: `(ExceptionBasics.java:114)` → línea 114.
+No tienes que contar nada: **cópialo**.
+
+**Ojo:** ahora no lo puedes ver porque el `try/catch` del paso 5 atrapa la excepción. Para rehacer la tabla,
+cambia temporalmente el `printl(...)` del `catch` por `e.printStackTrace();`, copia los números y vuelve a dejarlo.
+
+#### 🟡 MENOR
+- Faltan los separadores `---- T1 · Paso N ----` (solo hay Parte B y C). Te ayudan a saber qué línea es de qué paso.
+- Caso C: falta responder **en qué línea** marca el error: ¿en `cargar()` (que tiene `throws`) o en la línea de
+  `main` que lo **llama**? Mira dónde está tu comentario de error y escríbelo.
+- `caseEG` → `caseG`.
+
+---
+
+### Para llegar a 8/10
+- [ ] P1.2 y P1.4 v2 (🔴 1), caso E con `real`
+- [ ] pasos 7 y 8 con predicción nueva + `real`/`porque`, y P1.3 v2 (🔴 2)
+- [ ] tabla del paso 2 con los números del `printStackTrace` (🟠 1)
+- [ ] paso 4 letra por letra; caso C: ¿en qué línea?
+
 ---
 
 ### Tarea 2 — El flujo de `try` / `catch` / `finally` (medio · 30 min)
