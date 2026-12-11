@@ -1948,6 +1948,121 @@ static void orden(String caso) {
 - [ ] tabla del paso 6 completa
 - [ ] P2.1–P2.4, todos los huecos
 
+> ## 🔍 REVISIÓN TAREA 2 — 2026-12-10 · **6/10** · 🔁 faltan 2 pasos + 3 respuestas, y vuelve a pedir revisión
+> Historial: **v1 6/10**. Revisado ejecutando `TryFlowLab` con Java 21. Los errores de los pasos 5 y 6.2 los
+> comprobé aparte (en un archivo de prueba, no en el tuyo).
+> Nota: las correcciones de la **Tarea 1** y la **autoevaluación v2** siguen pendientes (`ExceptionBasics` no
+> cambió desde su revisión).
+
+**✅ Ya está bien:** el paso 3 completo (viste que `fin de tipoEquivocado` **no** sale y que el `finally` sí), el
+paso 4 (las tres líneas exactas, incluido el `ClassCastException` del `21` sin comillas), la tabla del paso 6.1
+(4/4) y la idea de P2.1. Copiaste bien todos los métodos.
+
+### Tabla por paso
+
+| Paso | Nota | Qué pasa |
+|------|------|----------|
+| 1 | ½ | usaste `flujo("6")` en vez de `flujo("ocho")`: ver 🔴 1 |
+| 2 | ½ | `estado(4)` ✅. `estado(0)`: escribiste `agotado`, sale **`catch: agotado`**, y le pusiste ✅: ver 🟠 1 |
+| 3 | ✅ | `antes`, `finally de tipoEquivocado`, `main: For input string: "diez"` |
+| 4 | ✅ | `42`, `no convertible: NumberFormatException`, `no convertible: ClassCastException` |
+| 5 | ❌ | no está. Tu separador `Paso 5` en realidad es el **paso 6** |
+| 6.1 | ✅ | `NFE`, `IAE`, `Runtime: z`, `sin error` |
+| 6.2 | ❌ | no está (intercambiar los `catch` y copiar el error) |
+| P2.1 | ✅ | bien: si nadie lo atrapa, sube al que llamó |
+| P2.2 | ½ | 2.ª parte ✅. 1.ª parte: ver 🔴 2 |
+| P2.3 | ❌ | ver 🔴 2 |
+| P2.4 | ❌ | escribiste "padre **antes**": ver 🔴 3 |
+
+---
+
+#### 🔴 CRÍTICO 1 — Paso 1: cambiaste el dato y el experimento ya no prueba nada
+
+**Qué pasa:** la tarea pedía `flujo("ocho")`; tú pusiste `flujo("6")`. `"6"` sí es un número, así que salió
+igual que con `"8"` y **nunca entraste al `catch`**. El paso existía justamente para ver el camino con error
+(regla 4: "si cambias los datos, el experimento no prueba nada").
+
+**Ejemplo (otro dato, ejecutado):** con `flujo("ocho")` la salida es
+```
+1
+2
+4 For input string: "ocho"
+5
+6
+```
+Fíjate: **no sale `3`** (la línea después de `parseInt` se salta), **sí sale `5`** (el `finally` siempre) y
+**sí sale `6`** (la excepción se atrapó, el método continúa).
+
+**Haz tú:** cambia a `flujo("ocho")`, escribe el `espero` **antes** de ejecutar y compara. Usa `"--"` de
+separador como dice el enunciado.
+
+#### 🔴 CRÍTICO 2 — Lo que hace el `finally` con un `return` (P2.2 y P2.3)
+
+**P2.2 — qué pasa:** escribiste *"sale antes del try"*. No: el `try` se ejecuta **primero**. El orden real es:
+
+1. el `try` llega a `return "hay " + stock;` → **calcula** `"hay 4"` y lo **guarda**, pero todavía no sale del
+   método;
+2. se ejecuta el `finally` → imprime `finally 4`;
+3. **ahora sí** el método devuelve `"hay 4"`, y el `println` del `main` lo imprime.
+
+Por eso `finally 4` sale primero: el `println` de `main` recién puede imprimir cuando `estado(...)` terminó. Lo
+de la 2.ª parte ("lo imprime el método que llama") lo tienes bien: es justo esto.
+
+**P2.3 — qué pasa:** escribiste *"`fin de tipoEquivocado` **último**"*. Pero tu propia predicción del paso 3 (que
+está bien) dice que **no sale**. La frase contradice tu salida. Lo que pasa:
+- el `catch (ArithmeticException)` **no** coincide con `NumberFormatException` → no atrapa nada;
+- el `finally` se ejecuta igual;
+- la excepción **sigue viva**, sale del método, y el resto de `tipoEquivocado` (incluido `fin de...`) **nunca
+  se ejecuta**;
+- la atrapa el `catch` del `main` → `main: For input string: "diez"`.
+
+**Comparación PHP:** igual que en PHP: `finally` corre siempre, y si ningún `catch` coincide, la excepción
+"sube" al que llamó.
+
+**Haz tú (llena de nuevo):**
+- P2.2 v2: *"`finally 4` sale antes que `hay 4` porque el `return` primero ___ el valor, después se ejecuta ___ y
+  recién entonces ___."*
+- P2.3 v2: *"el `finally` ___ se ejecutó, pero `fin de tipoEquivocado` ___ porque la excepción ___ (ningún
+  `catch` del método ___)."*
+
+#### 🔴 CRÍTICO 3 — P2.4 al revés: el `catch` del padre va **después**
+
+**Qué pasa:** escribiste *"el padre debe ir **antes** del de la hija"* y en la misma frase *"de lo más específico
+a lo más general"*. Las dos partes se contradicen: la hija (`NumberFormatException`) es lo **específico**, el
+padre (`IllegalArgumentException`, `RuntimeException`) es lo **general**. Tu propio `orden(...)` lo tiene bien:
+`NFE` → `IAE` → `Runtime`, de hija a padre.
+
+**Por qué no compila al revés:** Java prueba los `catch` **de arriba hacia abajo** y entra en el **primero** que
+coincida. Si el padre está arriba, atrapa también a la hija, y el `catch` de la hija nunca se podría usar:
+código inalcanzable → error.
+
+**Haz tú:** el paso 6.2 te muestra justo ese error (es el que le falta a tu "porque si no compila"). Después
+corrige P2.4: *"debe ir ___ del de la hija, porque si no ___ (el `catch` de la hija queda ___)."*
+
+#### 🟠 IMPORTANTE 1 — Paso 2: ✅ en una predicción que falló
+
+`estado(0)` imprime `catch: agotado`, no `agotado`. Le pusiste ✅ sin comparar letra por letra (regla 3). Es el
+mismo error de la Tarea 1 (`25.00` vs `total: 25.00`). Agrega: `// real: finally 0, catch: agotado   porque: ...`
+
+#### 🟠 IMPORTANTE 2 — Faltan los pasos 5 y 6.2 (los dos de "no compila")
+
+Son los que enseñan **qué no te deja hacer el compilador**. Escribe cada cambio, copia el error de IntelliJ en
+un comentario y explica **con tus palabras** el porqué (el de 6.2 te sirve para P2.4). Pista para el paso 5:
+mira de quién es hija `NumberFormatException`. Después deja el código como estaba.
+
+#### 🟡 MENOR
+- Separadores: `---- T2 · Paso N ----` en cada paso (te faltó el del paso 2 y los números están corridos).
+- `espero` del paso 1 con espacio raro: `3 n= 6` (sale `3 n=6`).
+
+---
+
+### Para llegar a 8/10
+- [ ] paso 1 con `flujo("ocho")` y su `espero` (🔴 1)
+- [ ] P2.2 v2 y P2.3 v2 (🔴 2)
+- [ ] paso 6.2 + P2.4 v2 (🔴 3)
+- [ ] paso 2: `real` + `porque` de `estado(0)` (🟠 1)
+- [ ] paso 5 con error copiado y explicado (🟠 2)
+
 ---
 
 ### Tarea 3 — Excepciones de dominio: `Inventory` (medio · 45 min)
